@@ -25,6 +25,9 @@ extern "C" {
 /* Power switch: GPIO21 ("TFT_I2C_POWER") powers the display, the I2C sensors and STEMMA QT. */
 #define BSP_POWER_EN       21
 
+/* BOOT button (also selects download mode while RST is pressed); reads low when pressed */
+#define BSP_BUTTON_BOOT    0
+
 /* I2C (sensors) */
 #define BSP_I2C_SDA        42
 #define BSP_I2C_SCL        41
@@ -67,6 +70,11 @@ esp_err_t bsp_get_imu(qmi8658_data_t *data);
 
 /** The shared I2C bus, for adding other devices. Valid after bsp_init(). */
 i2c_master_bus_handle_t bsp_i2c_get_bus(void);
+
+/* ---------------------------------------------------------------- button */
+
+/** true while the BOOT button is held down. */
+bool bsp_button_pressed(void);
 
 /* ---------------------------------------------------------------- display */
 

@@ -71,7 +71,15 @@ esp_err_t bsp_init(void)
     ESP_RETURN_ON_ERROR(qmi8658_create(s_bus, addr, QMI8658_ACC_4G, QMI8658_GYR_512DPS, &s_imu),
                         TAG, "QMI8658C not found at 0x6A or 0x6B");
 
-    /* 6. The ESP32-S3's built-in temperature sensor. */
+    /* 6. The BOOT button: input with pull-up, pressing it connects GPIO0 to ground. */
+    gpio_config_t btn_cfg = {
+        .pin_bit_mask = 1ULL << BSP_BUTTON_BOOT,
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+    };
+    ESP_RETURN_ON_ERROR(gpio_config(&btn_cfg), TAG, "button config failed");
+
+    /* 7. The ESP32-S3's built-in temperature sensor. */
     temperature_sensor_config_t ts_cfg = TEMPERATURE_SENSOR_CONFIG_DEFAULT(10, 80);
     ESP_RETURN_ON_ERROR(temperature_sensor_install(&ts_cfg, &s_tsens), TAG, "tsens install failed");
     ESP_RETURN_ON_ERROR(temperature_sensor_enable(s_tsens), TAG, "tsens enable failed");
@@ -121,6 +129,11 @@ esp_err_t bsp_get_rotation(float *x_dps, float *y_dps, float *z_dps)
     if (y_dps) *y_dps = d.gyr_y;
     if (z_dps) *z_dps = d.gyr_z;
     return ESP_OK;
+}
+
+bool bsp_button_pressed(void)
+{
+    return gpio_get_level(BSP_BUTTON_BOOT) == 0;
 }
 
 i2c_master_bus_handle_t bsp_i2c_get_bus(void)

@@ -46,7 +46,8 @@ STEMMA QT / Qwiic connector. It is on the same I²C bus, available via `bsp_i2c_
 ## Project layout
 
 ```
-main/main.c                    Example app: sensors -> display + serial log
+main/main.c                    Starts the game
+main/packet_run.c              SCION Packet Run tilt game
 components/
   tenstar_s3_bsp/              Board support: pins, power, I²C bus, display, LVGL
     include/bsp/tenstar_s3.h   Public API
@@ -85,6 +86,26 @@ bsp_display_unlock();                        // lock around every lv_... call
 ```
 
 `bsp_display_new()` gives the raw `esp_lcd` panel instead, for drawing pixels without LVGL.
+
+## SCION Packet Run (this branch)
+
+On this branch the example app is a small tilt game instead of the sensor table.
+You are a packet (the white ball): tilt the board to roll it from the start to the
+destination, shown as a "C". There are 3 networks (levels):
+
+- **Walls** (dark blue) are the network's routers and boundaries.
+- **Failing links** (yellow frame) blink red and then turn into walls during the level,
+  so you have to take another path, as a SCION sender switches to one of its other paths.
+- **DDoS zones** (pulsing red) and **black holes** (purple rings) drop the packet, and
+  the level restarts.
+
+Press **BOOT** on the title screen while holding the board flat; that position is
+remembered as "level". The BSP reads the button with `bsp_button_pressed()`.
+
+The game is in [main/packet_run.c](main/packet_run.c). Speed, friction and the link
+failure times are `#define`s at the top, and the levels are text maps in the same file.
+A guided test on the board found which way the accelerometer axes point: tilting the
+right edge down makes `y` negative and tilting the bottom edge down makes `x` positive.
 
 ## Build and flash
 
