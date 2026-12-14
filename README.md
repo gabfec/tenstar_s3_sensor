@@ -94,7 +94,7 @@ bsp_display_unlock();                        // lock around every lv_... call
 The logo is a 432 × 135 image, as tall as the screen and wider than it. It scrolls
 continuously from right to left and wraps around, like a news ticker. Two copies sit
 side by side with a 48 px gap. One LVGL animation moves both by one logo plus the gap
-(480 px) in 20 s, then restarts. At that point the second copy is exactly where the
+(480 px) in 15 s, then restarts. At that point the second copy is exactly where the
 first one started, so the restart doesn't show. Change `LOGO_SCROLL_MS` and `LOGO_GAP`
 in `main.c` to adjust it.
 
@@ -107,8 +107,8 @@ python3 tools/png_to_lvgl.py assets/scion_logo.png main/scion_logo.c --name scio
 ```
 
 Measured on the board, one frame takes about 30 ms, so the display runs at up to about
-30 fps. Most of that time is spent sending 65 KB over the 40 MHz SPI bus. At 24 px/s the
-logo moves less than one pixel per frame.
+30 fps. Most of that time is spent sending 65 KB over the 40 MHz SPI bus. At 32 px/s the
+logo moves about one pixel per frame.
 
 ## Build and flash
 

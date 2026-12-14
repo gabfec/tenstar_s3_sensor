@@ -20,7 +20,7 @@ static const char *TAG = "app";
 LV_IMAGE_DECLARE(scion_logo);
 
 #define LOGO_GAP        48         /* empty pixels between one logo and the next */
-#define LOGO_SCROLL_MS  20000      /* time to scroll by one logo + gap (480 px -> 24 px/s) */
+#define LOGO_SCROLL_MS  15000      /* time to scroll by one logo + gap (480 px -> 32 px/s) */
 
 /* Scroll the logo continuously from right to left, with wrap-around.
  *
@@ -34,7 +34,7 @@ LV_IMAGE_DECLARE(scion_logo);
  * The screen (240 px) is narrower than one period (480 px), so two copies are enough.
  *
  * Measured on the board: one frame takes about 30 ms (mostly sending 65 KB over
- * 40 MHz SPI), so the display updates at up to ~30 fps, i.e. under 1 px per frame here. */
+ * 40 MHz SPI), so the display updates at up to ~30 fps, i.e. about 1 px per frame here. */
 static lv_obj_t *s_logo[2];
 
 static void logo_scroll_cb(void *var, int32_t x)
