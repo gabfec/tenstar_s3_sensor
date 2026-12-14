@@ -1,0 +1,17 @@
+# ESP-IDF build output
+build/
+
+# Components downloaded by the IDF Component Manager (re-fetched from dependencies.lock)
+managed_components/
+
+# Generated configuration (sdkconfig.defaults holds the project settings)
+sdkconfig
+sdkconfig.old
+
+# Editors / OS
+.vscode/
+.idea/
+.cache/
+*.swp
+*~
+.DS_Store

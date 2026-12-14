@@ -1,0 +1,7 @@
+## Components downloaded from the ESP Component Registry (https://components.espressif.com)
+dependencies:
+  idf: ">=6.0"
+  espressif/esp_lvgl_port: "^2.6"   # glue between esp_lcd and LVGL (task, tick, locking)
+  lvgl/lvgl:                        # graphics library; public because bsp/tenstar_s3.h includes lvgl.h
+    version: "^9.2"
+    require: public
