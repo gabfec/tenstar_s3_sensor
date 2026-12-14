@@ -2,7 +2,7 @@
 
 Board support package (BSP) and example app for the **TENSTAR TS-ESP32-S3** development
 board, written for **ESP-IDF v6.1**. It reads every on-board sensor and shows the values
-on the built-in 1.14" display.
+on the built-in 1.14" display, over a slowly panning SCION logo background.
 
 ```
         TS-ESP32-S3 sensors
@@ -47,12 +47,15 @@ STEMMA QT / Qwiic connector. It is on the same I²C bus, available via `bsp_i2c_
 
 ```
 main/main.c                    Example app: sensors -> display + serial log
+main/scion_logo.c              Background logo as an LVGL image (generated, see below)
+assets/scion_logo.png          Original logo
+tools/png_to_lvgl.py           PNG -> LVGL image converter
 components/
   tenstar_s3_bsp/              Board support: pins, power, I²C bus, display, LVGL
     include/bsp/tenstar_s3.h   Public API
   bmp280/                      BMP280 driver (temperature, pressure)
   qmi8658/                     QMI8658C driver (acceleration, rotation, temperature)
-sdkconfig.defaults             ESP32-S3 target, 4 MB flash, LVGL 12 px font
+sdkconfig.defaults             ESP32-S3 target, 4 MB flash, LVGL 12 px font, 240 MHz, -O2
 ```
 
 The layers are kept separate on purpose:
@@ -85,6 +88,24 @@ bsp_display_unlock();                        // lock around every lv_... call
 ```
 
 `bsp_display_new()` gives the raw `esp_lcd` panel instead, for drawing pixels without LVGL.
+
+## Background logo
+
+The logo is a 432 × 135 image, as tall as the screen and wider than it. An LVGL
+animation pans it left and right every 12 seconds (`LOGO_PAN_MS` in `main.c`), easing
+in and out at both ends.
+
+The image is stored in flash as RGB565 C data (117 KB). It is already darkened to 40 %
+brightness so the text stays readable, which makes drawing it a plain copy rather than
+a blend. To use another image, or a different brightness, regenerate it (needs Pillow):
+
+```bash
+python3 tools/png_to_lvgl.py assets/scion_logo.png main/scion_logo.c --name scion_logo --height 135 --brightness 40
+```
+
+Measured on the board, one frame takes about 30 ms, so the display runs at up to about
+30 fps. Most of that time is spent sending 65 KB over the 40 MHz SPI bus. At this pan
+speed the logo moves at most about one pixel per frame.
 
 ## Build and flash
 
@@ -120,9 +141,10 @@ The port name can change between `/dev/ttyACM0` and `/dev/ttyACM1` after a reset
 
 ## Notes on the readings
 
-- **Air Temperature reads high (about 35 °C).** The BMP280 sits next to the warm
-  ESP32-S3, so it measures the board rather than the room. Sensor placement matters as
-  much as the sensor.
+- **Air Temperature reads high (about 35–39 °C).** The BMP280 sits next to the warm
+  ESP32-S3, so it measures the board rather than the room. With the animated background
+  the chip works harder and runs a few degrees warmer. Sensor placement matters as much
+  as the sensor.
 - **Pressure** is station pressure, not sea-level pressure. About 972 hPa is normal at
   around 400 m altitude.
 - **Acceleration**: at rest, the total is about 1 g (gravity). The datasheet allows
@@ -146,4 +168,5 @@ The port name can change between `/dev/ttyACM0` and `/dev/ttyACM1` after a reset
 
 ## License
 
-[MIT](LICENSE)
+Code: [MIT](LICENSE). The SCION logo (`assets/scion_logo.png`, `main/scion_logo.c`) is a
+trademark of its owner and is not covered by the MIT license.

@@ -13,6 +13,39 @@ static const char *TAG = "app";
 
 #define MARGIN 6   /* pixels from the screen edges */
 
+/* Background logo: 432 x 135 RGB565 image in main/scion_logo.c, generated from
+ * assets/scion_logo.png by tools/png_to_lvgl.py. It is already darkened to 40 %
+ * brightness so the text stays readable; to change that, re-run the script with
+ * another --brightness value (see the comment at the top of the script). */
+LV_IMAGE_DECLARE(scion_logo);
+
+#define LOGO_PAN_MS    12000       /* time for one sweep from left edge to right edge */
+
+/* Slowly pan the logo left and right behind everything else.
+ * Measured on the board: one frame takes about 30 ms (mostly sending 65 KB over
+ * 40 MHz SPI), so the display updates at up to ~30 fps; at this speed the logo
+ * moves at most about one pixel per frame. */
+static void start_logo_background(lv_obj_t *screen)
+{
+    /* The logo is wider than the screen: stop the screen from becoming scrollable. */
+    lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *logo = lv_image_create(screen);   /* created first = drawn at the back */
+    lv_image_set_src(logo, &scion_logo);
+    lv_obj_set_pos(logo, 0, (BSP_LCD_V_RES - scion_logo.header.h) / 2);
+
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, logo);
+    lv_anim_set_exec_cb(&a, (lv_anim_exec_xcb_t)lv_obj_set_x);
+    lv_anim_set_values(&a, 0, BSP_LCD_H_RES - (int32_t)scion_logo.header.w);   /* 0 -> -192 */
+    lv_anim_set_duration(&a, LOGO_PAN_MS);
+    lv_anim_set_reverse_duration(&a, LOGO_PAN_MS);    /* then back again */
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out); /* slow down at both ends */
+    lv_anim_start(&a);
+}
+
 void app_main(void)
 {
     ESP_ERROR_CHECK(bsp_init());
@@ -23,12 +56,13 @@ void app_main(void)
         return;
     }
 
-    /* Layout: a title, then a two-column table.
+    /* Layout: the moving logo at the back, a title, then a two-column table.
      * Left column: sensor names. Right column: values, right-aligned.
      * Both columns use the same font, so their lines stay level with each other. */
     bsp_display_lock(0);
     lv_obj_t *screen = lv_screen_active();
     lv_obj_set_style_bg_color(screen, lv_color_black(), 0);
+    start_logo_background(screen);
 
     lv_obj_t *title = lv_label_create(screen);
     lv_label_set_text(title, "TS-ESP32-S3 sensors");

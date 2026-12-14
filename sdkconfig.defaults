@@ -4,3 +4,7 @@ CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 
 # LVGL: 12 px font for the sensor table (14 px, used for the title, is on by default)
 CONFIG_LV_FONT_MONTSERRAT_12=y
+
+# Faster drawing for the animated background: full CPU speed and optimised code
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
