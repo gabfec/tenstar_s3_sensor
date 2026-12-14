@@ -19,30 +19,50 @@ static const char *TAG = "app";
  * another --brightness value (see the comment at the top of the script). */
 LV_IMAGE_DECLARE(scion_logo);
 
-#define LOGO_PAN_MS    12000       /* time for one sweep from left edge to right edge */
+#define LOGO_GAP        48         /* empty pixels between one logo and the next */
+#define LOGO_SCROLL_MS  20000      /* time to scroll by one logo + gap (480 px -> 24 px/s) */
 
-/* Slowly pan the logo left and right behind everything else.
+/* Scroll the logo continuously from right to left, with wrap-around.
+ *
+ * Two copies sit side by side, one "period" (logo width + gap) apart:
+ *
+ *     x = 0                       x = period
+ *     [ SCION logo ]  gap         [ SCION logo ]  gap
+ *
+ * The animation moves both from x = 0 to x = -period. At the end, copy 2 is exactly
+ * where copy 1 started, so the animation can restart from 0 without a visible jump.
+ * The screen (240 px) is narrower than one period (480 px), so two copies are enough.
+ *
  * Measured on the board: one frame takes about 30 ms (mostly sending 65 KB over
- * 40 MHz SPI), so the display updates at up to ~30 fps; at this speed the logo
- * moves at most about one pixel per frame. */
+ * 40 MHz SPI), so the display updates at up to ~30 fps, i.e. under 1 px per frame here. */
+static lv_obj_t *s_logo[2];
+
+static void logo_scroll_cb(void *var, int32_t x)
+{
+    int32_t period = scion_logo.header.w + LOGO_GAP;
+    lv_obj_set_x(s_logo[0], x);
+    lv_obj_set_x(s_logo[1], x + period);
+}
+
 static void start_logo_background(lv_obj_t *screen)
 {
-    /* The logo is wider than the screen: stop the screen from becoming scrollable. */
+    /* The logos reach past the screen edges: stop the screen from becoming scrollable. */
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *logo = lv_image_create(screen);   /* created first = drawn at the back */
-    lv_image_set_src(logo, &scion_logo);
-    lv_obj_set_pos(logo, 0, (BSP_LCD_V_RES - scion_logo.header.h) / 2);
+    for (int i = 0; i < 2; i++) {
+        s_logo[i] = lv_image_create(screen);   /* created first = drawn at the back */
+        lv_image_set_src(s_logo[i], &scion_logo);
+        lv_obj_set_y(s_logo[i], (BSP_LCD_V_RES - scion_logo.header.h) / 2);
+    }
 
     lv_anim_t a;
     lv_anim_init(&a);
-    lv_anim_set_var(&a, logo);
-    lv_anim_set_exec_cb(&a, (lv_anim_exec_xcb_t)lv_obj_set_x);
-    lv_anim_set_values(&a, 0, BSP_LCD_H_RES - (int32_t)scion_logo.header.w);   /* 0 -> -192 */
-    lv_anim_set_duration(&a, LOGO_PAN_MS);
-    lv_anim_set_reverse_duration(&a, LOGO_PAN_MS);    /* then back again */
+    lv_anim_set_var(&a, s_logo[0]);                    /* animation is removed if this object is deleted */
+    lv_anim_set_exec_cb(&a, logo_scroll_cb);
+    lv_anim_set_values(&a, 0, -(int32_t)(scion_logo.header.w + LOGO_GAP));
+    lv_anim_set_duration(&a, LOGO_SCROLL_MS);
     lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
-    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out); /* slow down at both ends */
+    lv_anim_set_path_cb(&a, lv_anim_path_linear);      /* constant speed, no slowing down */
     lv_anim_start(&a);
 }
 

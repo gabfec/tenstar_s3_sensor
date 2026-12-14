@@ -2,7 +2,7 @@
 
 Board support package (BSP) and example app for the **TENSTAR TS-ESP32-S3** development
 board, written for **ESP-IDF v6.1**. It reads every on-board sensor and shows the values
-on the built-in 1.14" display, over a slowly panning SCION logo background.
+on the built-in 1.14" display, over a slowly scrolling SCION logo background.
 
 ```
         TS-ESP32-S3 sensors
@@ -91,9 +91,12 @@ bsp_display_unlock();                        // lock around every lv_... call
 
 ## Background logo
 
-The logo is a 432 × 135 image, as tall as the screen and wider than it. An LVGL
-animation pans it left and right every 12 seconds (`LOGO_PAN_MS` in `main.c`), easing
-in and out at both ends.
+The logo is a 432 × 135 image, as tall as the screen and wider than it. It scrolls
+continuously from right to left and wraps around, like a news ticker. Two copies sit
+side by side with a 48 px gap. One LVGL animation moves both by one logo plus the gap
+(480 px) in 20 s, then restarts. At that point the second copy is exactly where the
+first one started, so the restart doesn't show. Change `LOGO_SCROLL_MS` and `LOGO_GAP`
+in `main.c` to adjust it.
 
 The image is stored in flash as RGB565 C data (117 KB). It is already darkened to 40 %
 brightness so the text stays readable, which makes drawing it a plain copy rather than
@@ -104,8 +107,8 @@ python3 tools/png_to_lvgl.py assets/scion_logo.png main/scion_logo.c --name scio
 ```
 
 Measured on the board, one frame takes about 30 ms, so the display runs at up to about
-30 fps. Most of that time is spent sending 65 KB over the 40 MHz SPI bus. At this pan
-speed the logo moves at most about one pixel per frame.
+30 fps. Most of that time is spent sending 65 KB over the 40 MHz SPI bus. At 24 px/s the
+logo moves less than one pixel per frame.
 
 ## Build and flash
 
